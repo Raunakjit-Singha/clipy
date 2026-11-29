@@ -211,4 +211,31 @@ describe.skipIf(!hasFfmpeg)("an input ffmpeg cannot read", () => {
       await expect(transcribe(locked, config)).rejects.toThrow(`${locked} cannot be opened: permission denied`);
     });
   });
+
+  // With a track chosen, the track count is read first, so it must name the cause too.
+  const hosted = kinds[1][1];
+  describe.each<[AudioTrack]>([[0], ["mix"]])("with audio track %s chosen", (audioTrack) => {
+    it("says when the file does not exist", async () => {
+      const missing = join(dir, "missing.mp4");
+      await expect(transcribe(missing, hosted, { audioTrack })).rejects.toThrow(`${missing} does not exist`);
+    });
+
+    it("says when the file is not a video or audio file", async () => {
+      const text = join(dir, "notes.txt");
+      writeFileSync(text, "just some text\n");
+      await expect(transcribe(text, hosted, { audioTrack })).rejects.toThrow(`${text} is not a video or audio file`);
+    });
+
+    it("says when the path is a folder", async () => {
+      const folder = tempDir();
+      await expect(transcribe(folder, hosted, { audioTrack })).rejects.toThrow(`${folder} is a folder`);
+    });
+  });
+
+  it("counting audio tracks names the cause", async () => {
+    const missing = join(dir, "missing.mp4");
+    await expect(countAudioTracks(missing)).rejects.toThrow(`${missing} does not exist`);
+    const folder = tempDir();
+    await expect(countAudioTracks(folder)).rejects.toThrow(`${folder} is a folder`);
+  });
 });
